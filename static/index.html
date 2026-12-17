@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Source Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F8; --surface:#FFFFFF; --ink:#1B2430; --muted:#5E6A79; --rule:#D3DAE2;
+  --route:#E2A400; --ok:#12805C; --bad:#B4372A; --focus:#2B4CD8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#12171E; --surface:#1A212B; --ink:#E7ECF2; --muted:#9AA6B4; --rule:#2E3846;
+         --route:#F2B824; --ok:#3CC08F; --bad:#EE6B5C; --focus:#8EA4FF; color-scheme: dark; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:56px 24px 96px}
+h1{font-size:2.6rem;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 12px}
+.lede{color:var(--muted);max-width:60ch;margin:0 0 36px}
+h2{font-size:1.25rem;margin:56px 0 12px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input[type=url],textarea{flex:1 1 360px;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--rule);border-radius:10px;padding:12px 14px}
+textarea{width:100%;min-height:160px;resize:vertical;font-size:.9rem}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:var(--ink);color:var(--paper);cursor:pointer}
+button:disabled{opacity:.5;cursor:progress}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mode{display:flex;align-items:center;gap:14px;margin:12px 0 0;color:var(--muted);font-size:.9rem}
+.mode label{display:flex;gap:6px;align-items:center;cursor:pointer}
+
+/* the route: one line through every hop the agent made */
+.route{list-style:none;margin:36px 0 0;padding:0;position:relative}
+.route::before{content:"";position:absolute;left:11px;top:14px;bottom:14px;width:6px;border-radius:3px;background:var(--route)}
+.route li{position:relative;padding:0 0 26px 48px;min-height:44px}
+.route li::before{content:"";position:absolute;left:3px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.route li.empty::before{border-color:var(--rule)}
+.route li.final::before{background:var(--ok);border-color:var(--ok)}
+.route li.failed::before{background:var(--bad);border-color:var(--bad)}
+.stop{font-weight:700}
+.val{color:var(--muted);word-break:break-all}
+.val a{color:inherit}
+.route li.final .val a{color:var(--ok);font-weight:700;font-size:1.1rem}
+.meta{color:var(--muted);font-size:.9rem;margin-top:-6px}
+details{margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}
+summary{cursor:pointer;color:var(--muted)}
+pre{white-space:pre-wrap;font-size:.82rem;color:var(--muted);margin:10px 0 0}
+
+.rate{display:flex;align-items:baseline;gap:14px;margin:20px 0 8px}
+.rate strong{font-size:3.2rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.rate span{color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;color:var(--muted)}
+td a{color:var(--ink);word-break:break-all}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.err{color:var(--bad);margin-top:16px}
+@media (max-width:560px){h1{font-size:2rem}main{padding-top:36px}}
+@media (prefers-reduced-motion:no-preference){.route li{animation:in .25s ease-out both}}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Job source agent</h1>
+  <p class="lede">Paste a LinkedIn job posting. The agent finds the company, visits its website, and follows the trail to the page where the company lists its own open jobs.</p>
+
+  <form id="single">
+    <input type="url" id="url" required placeholder="https://www.linkedin.com/jobs/view/4427787182/" aria-label="LinkedIn job URL">
+    <button id="go">Find job list</button>
+  </form>
+  <div class="mode" role="radiogroup" aria-label="Search mode">
+    <label><input type="radio" name="mode" value="fast" checked> Fast (use LinkedIn’s apply link first)</label>
+    <label><input type="radio" name="mode" value="crawl"> Website only (navigate from the homepage)</label>
+  </div>
+  <div id="out"></div>
+
+  <h2>Test many postings</h2>
+  <p class="lede" style="margin-bottom:14px">One LinkedIn URL per line, up to 20. They run three at a time.</p>
+  <textarea id="batch" aria-label="LinkedIn job URLs, one per line"></textarea>
+  <p><button id="runBatch">Run test</button></p>
+  <div id="batchOut"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const link = u => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>` : "Not found";
+const mode = () => document.querySelector("input[name=mode]:checked").value;
+
+async function resolve(url){
+  const r = await fetch("/api/resolve", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url, mode:mode()})});
+  if(!r.ok) throw new Error(`Server returned ${r.status}`);
+  return r.json();
+}
+
+function renderRoute(d){
+  const stops = [
+    ["LinkedIn posting", d.job_title ? `${esc(d.job_title)}` : esc(d.input_url)],
+    ["Company", d.company_name ? `${esc(d.company_name)}${d.company_linkedin_url ? ` (${link(d.company_linkedin_url)})` : ""}` : null],
+    ["Company website", d.company_website ? link(d.company_website) : null],
+    ["Careers page", d.careers_url ? link(d.careers_url) : null],
+    ["Job listing page", d.job_listing_url ? link(d.job_listing_url) : null],
+  ];
+  const items = stops.map(([name, v], i) => {
+    const last = i === stops.length - 1;
+    const cls = last ? (d.success ? "final" : "failed") : (v ? "" : "empty");
+    return `<li class="${cls}" style="animation-delay:${i*60}ms"><div class="stop">${name}</div><div class="val">${v ?? (last ? esc(d.error || "Not found") : "Skipped")}</div></li>`;
+  }).join("");
+  return `<ol class="route">${items}</ol>
+    <p class="meta">${d.success ? "Found" : "Not found"} in ${d.seconds}s${d.method ? `, via ${esc(d.method)}` : ""}${d.ats ? ` (${esc(d.ats)})` : ""}</p>
+    <details><summary>Agent log</summary><pre>${esc(d.trace.join("\n"))}</pre></details>`;
+}
+
+$("#single").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("#go"); btn.disabled = true; btn.textContent = "Searching…";
+  $("#out").innerHTML = "";
+  try { $("#out").innerHTML = renderRoute(await resolve($("#url").value)); }
+  catch(err){ $("#out").innerHTML = `<p class="err">The request failed: ${esc(err.message)}. Check the URL and try again.</p>`; }
+  btn.disabled = false; btn.textContent = "Find job list";
+});
+
+$("#runBatch").addEventListener("click", async () => {
+  const urls = $("#batch").value.split(/\s+/).map(s => s.trim()).filter(Boolean).slice(0, 20);
+  if(!urls.length){ $("#batchOut").innerHTML = `<p class="err">Add at least one LinkedIn job URL above.</p>`; return; }
+  const btn = $("#runBatch"); btn.disabled = true;
+  const rows = urls.map((u,i) => `<tr id="r${i}"><td>${i+1}</td><td colspan="4" style="color:var(--muted)">Waiting…</td></tr>`).join("");
+  $("#batchOut").innerHTML = `<div class="rate"><strong id="rate">0/${urls.length}</strong><span id="rateLabel">found so far</span></div>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>Company</th><th>Job listing page</th><th>Result</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  let ok = 0, done = 0, next = 0;
+  async function worker(){
+    while(next < urls.length){
+      const i = next++;
+      let d;
+      try { d = await resolve(urls[i]); } catch(err){ d = {success:false, error:err.message, seconds:"–"}; }
+      done++; if(d.success) ok++;
+      $(`#r${i}`).innerHTML = `<td>${i+1}</td><td>${esc(d.company_name || "?")}</td><td>${d.job_listing_url ? link(d.job_listing_url) : esc(d.error || "")}</td>
+        <td class="${d.success ? "ok" : "bad"}">${d.success ? "Found" : "Missed"}</td><td>${d.seconds}s</td>`;
+      $("#rate").textContent = `${ok}/${done}`;
+      $("#rateLabel").textContent = done === urls.length ? `success rate, ${Math.round(100*ok/done)}%` : `found so far, ${urls.length - done} left`;
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>

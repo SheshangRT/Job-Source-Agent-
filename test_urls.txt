@@ -1,0 +1,21 @@
+# One LinkedIn job URL per line. Optional: ",expected_job_list_url" for accuracy scoring.
+https://www.linkedin.com/jobs/view/4427787182/,https://jobs.ashbyhq.com/harvey
+https://www.linkedin.com/jobs/view/4498349439/
+https://www.linkedin.com/jobs/view/4459986805/
+https://www.linkedin.com/jobs/view/4503739533/
+https://www.linkedin.com/jobs/view/4497447861/
+https://www.linkedin.com/jobs/view/4498591454/
+https://www.linkedin.com/jobs/view/4454868335/
+https://www.linkedin.com/jobs/view/4499476248/
+https://www.linkedin.com/jobs/view/4497470348/
+https://www.linkedin.com/jobs/view/4502286105/
+https://www.linkedin.com/jobs/view/4494437081/
+https://www.linkedin.com/jobs/view/4498810774/
+https://www.linkedin.com/jobs/view/4492082278/
+https://www.linkedin.com/jobs/view/4492066879/
+https://www.linkedin.com/jobs/view/4489051424/
+https://www.linkedin.com/jobs/view/4503775473/
+https://www.linkedin.com/jobs/view/4484852849/
+https://www.linkedin.com/jobs/view/4485393411/
+https://www.linkedin.com/jobs/view/4497790072/
+https://www.linkedin.com/jobs/view/4491096076/

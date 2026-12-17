@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: job-source-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SCRAPER_PREFIX     # optional, e.g. http://api.scraperapi.com?api_key=KEY&url=
+        sync: false
+      - key: ANTHROPIC_API_KEY  # optional, enables LLM fallback
+        sync: false
