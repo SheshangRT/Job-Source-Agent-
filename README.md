@@ -7,15 +7,6 @@ Give it a LinkedIn job posting URL; it returns the company's own **job listing p
 https://www.linkedin.com/jobs/view/4427787182/  ->  https://jobs.ashbyhq.com/harvey
 ```
 
-## Live demo
-
-**https://job-source-agent.onrender.com**: paste a LinkedIn job URL and press **Find job list**.
-
-> Hosted on Render's free tier (512 MB RAM, shared CPU). The first request after a period of inactivity
-> can take about a minute while the server wakes up, and a request usually takes 30–90 s. Some
-> JavaScript-heavy sites that need the headless-browser fallback may time out on this instance; the
-> same postings resolve when run locally (see results below).
-
 ## Results (20 randomly selected LinkedIn postings)
 
 | Mode | Success rate |
